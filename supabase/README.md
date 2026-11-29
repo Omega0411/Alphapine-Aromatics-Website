@@ -9,7 +9,21 @@ Admins use it to manage:
 | **Products** | The catalogue grid and every product page: edit every field, reorder the grid, hide or show products, duplicate, add or delete products. |
 | **FAQs** | Add, edit, reorder, hide or delete questions. |
 | **Page content & forms** | Catalogue and FAQ section headings and intros; form titles, button labels, inquiry-type options, the TDS / MSDS confirmation message and the consent text. |
-| **Settings** | The Vercel Deploy Hook used by **Publish to website**; how to add admins. |
+| **Settings** | The Vercel Deploy Hook used by **Publish to website**; how to add admins and employees. |
+
+**Two roles.** The database enforces these rules, not just the screens, so they hold even if
+someone bypasses the CMS and calls Supabase directly.
+
+| | Admin | Employee |
+|---|---|---|
+| View responses, products, FAQs, page content | Yes | Yes |
+| Export responses to CSV | Yes | Yes |
+| Reorder products and FAQs (**Save order**) | Yes | Yes |
+| Edit, add, hide, duplicate or delete anything | Yes | No |
+| Change a response's status or notes | Yes | No |
+| **Publish to website**, Deploy Hook | Yes | No |
+
+An employee's new order is saved in the CMS and goes live the next time an admin publishes.
 
 **How publishing works.** Saving in the CMS stores the change in Supabase immediately, but the
 public site does not change yet. Click **Publish to website** and Vercel rebuilds the static
@@ -43,8 +57,18 @@ Both files are safe to run again: they never overwrite content already in the CM
    insert into public.admins (user_id)
    select id from auth.users where email = 'admin@yourcompany.com';
    ```
-   Repeat steps 2–3 for each admin. To remove an admin, delete the user under
-   **Authentication → Users**.
+   Repeat steps 2–3 for each admin. For an **employee** (view and reorder only), create the
+   user the same way, then run:
+   ```sql
+   insert into public.admins (user_id, role)
+   select id, 'employee' from auth.users where email = 'employee@yourcompany.com';
+   ```
+   To change someone's role later:
+   ```sql
+   update public.admins set role = 'admin'   -- or 'employee'
+   where user_id = (select id from auth.users where email = 'person@yourcompany.com');
+   ```
+   To remove anyone's access, delete the user under **Authentication → Users**.
 4. **Authentication → URL Configuration**: set **Site URL** to `https://<your-domain>/admin`
    and add the same address under **Redirect URLs**. Password-reset emails link there.
 
@@ -75,6 +99,22 @@ They can never read them, and they cannot change content.
 
 Setup is complete. Make a small edit (for example an FAQ), click **Publish to website** and
 check the live site after about 2 minutes.
+
+---
+
+## Upgrading a CMS that is already set up
+
+When the site code changes the access rules or bundled content, run these once in
+**SQL Editor**. Each is safe to run again.
+
+1. **Roles (admin / employee), added 29 Nov 2026:** paste all of [`schema.sql`](schema.sql)
+   and click **Run**. Everyone already in `admins` stays an admin. Then add employees as in
+   step 3 above.
+2. **Content updates, 29 Nov 2026:** paste [`updates/2026-11-29-content.sql`](updates/2026-11-29-content.sql)
+   and click **Run**. It adds the local-sourcing note to the feedstock FAQ, rewrites the
+   packaging FAQ, and removes "Product quote" and "Technical datasheet / CoA" from the inquiry
+   types. Your CMS content overrides the code, so these changes reach the live site only after
+   this runs (or after the same edits are made in `/admin`), followed by **Publish to website**.
 
 ---
 

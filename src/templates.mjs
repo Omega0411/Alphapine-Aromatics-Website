@@ -2,6 +2,7 @@
 import { icon, molecule, formulaHTML, flaskArt, sourceArt, chromArt, processArt, appArt, drumsArt, bottleArt } from './lib/art.mjs';
 import { site, nav, hero, ticker, heritage, facilities, plant, quality, resources, faq, industries, industriesIntro, content } from './data/site.mjs';
 import { NOTES } from './data/products.mjs';
+import { datasheetFile, datasheetVersion } from './datasheet-csv.mjs';
 
 export const esc = (s = '') => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const CAT = { mfg: 'Manufactured', qa: 'Quality Assured' };
@@ -91,7 +92,7 @@ function formFields(products, { modal = false } = {}) {
   <div class="field"><label for="${modal ? 'm' : 'c'}-email">Your Email *</label><input id="${modal ? 'm' : 'c'}-email" name="email" type="email" required autocomplete="email" placeholder="you@company.com"><span class="err">Please enter a valid email.</span></div>
   <div class="field"><label for="${modal ? 'm' : 'c'}-company">Company Name</label><input id="${modal ? 'm' : 'c'}-company" name="company" autocomplete="organization" placeholder="Your organization"></div>
   <div class="field"><label for="${modal ? 'm' : 'c'}-phone">Phone / WhatsApp</label><input id="${modal ? 'm' : 'c'}-phone" name="phone" type="tel" autocomplete="tel" placeholder="+91 …"></div>
-  <div class="field"><label for="${modal ? 'm' : 'c'}-type">Inquiry Type</label><select id="${modal ? 'm' : 'c'}-type" name="type">${content.quote_form.inquiry_types.map(t => `<option>${esc(t)}</option>`).join('')}</select></div>
+  <div class="field"><label for="${modal ? 'm' : 'c'}-type">Inquiry Type</label><select id="${modal ? 'm' : 'c'}-type" name="type"><option value="">Select inquiry type</option>${content.quote_form.inquiry_types.map(t => `<option>${esc(t)}</option>`).join('')}</select></div>
   <div class="field"><label for="${modal ? 'm' : 'c'}-product">Product</label><select id="${modal ? 'm' : 'c'}-product" name="product"><option value="">Select a product</option>${opts}<option>Multiple products</option></select></div>
   ${modal ? `<div class="field"><label for="m-grade">Grade</label><input id="m-grade" name="grade" placeholder="e.g. 90–95% or Perfumery Grade"></div><div class="field"><label for="m-qty">Quantity</label><input id="m-qty" name="qty" placeholder="e.g. 500 kg"></div>` : ''}
   <div class="field full"><label for="${modal ? 'm' : 'c'}-msg">Message</label><textarea id="${modal ? 'm' : 'c'}-msg" name="message" placeholder="Describe your requirement (product name, quantity, specifications…)"></textarea></div>
@@ -141,7 +142,7 @@ export function renderIndex(products, ordered) {
   const mfgN = products.filter(p => p.cat === 'mfg').length, qaN = products.length - mfgN;
   const live = new Set(products.map(p => p.slug));
   const tItems = ticker.map(([t, slug]) => `<li><a href="${slug && live.has(slug) ? `products/${slug}.html` : '#catalogue'}">${esc(t)}</a></li>`).join('');
-  const h1 = ['Engineering', '<em>Purity</em>', 'at', '<br>', '<em>Global</em>', '<em>Scale</em>'];
+  const h1 = hero.heading.split(/\s+/).map(w => w === '|' ? '<br>' : /^\*.+\*$/.test(w) ? `<em>${esc(w.slice(1, -1))}</em>` : esc(w));
   let wi = 0;
   const jsonld = { '@context': 'https://schema.org', '@type': 'Organization', name: site.name, foundingDate: String(site.founded), url: site.url, email: site.email, description: hero.body };
 
@@ -153,6 +154,7 @@ export function renderIndex(products, ordered) {
   <div class="wrap hero-in">
     <span class="pill-glass fade-in" style="animation-delay:.05s">${esc(hero.pill)}</span>
     <h1>${h1.map(w => w === '<br>' ? '<br>' : `<span class="w" style="--i:${wi++}">${w}</span> `).join('')}</h1>
+    <p class="hero-tag fade-in" style="animation-delay:.6s">${esc(hero.tagline)}</p>
     <p class="fade-in">${esc(hero.body)}</p>
     <div class="hero-ctrl" hidden><button class="hs-pause" type="button" aria-pressed="false" aria-label="Pause background slideshow"><span class="i-pause" aria-hidden="true"></span></button><div class="hs-segs">${hero.slides.map((s, i) => `<button class="hs-seg${i ? '' : ' on'}" type="button" aria-label="Show ${esc(s.label)} (photo ${i + 1} of ${hero.slides.length})"${i ? '' : ' aria-current="true"'}><i></i></button>`).join('')}</div><p class="hs-cap"><b>01</b><span>/ ${String(hero.slides.length).padStart(2, '0')}</span><em>${esc(hero.slides[0].label)}</em></p></div>
     <div class="hero-ctas fade-in" style="animation-delay:.9s"><a class="btn btn-teal lg" href="#catalogue">Explore Products ${icon('arrow')}</a><button class="btn btn-ghost lg" data-quote>Request a Quote</button><a class="btn btn-ghost lg" href="${hero.brochure.file}" download="${hero.brochure.name}" type="application/pdf">Download Brochure ${icon('download')}</a></div>
@@ -268,7 +270,7 @@ export function renderIndustries(products) {
     return `<article class="ind-row" id="${d.slug}" data-reveal>
       <div class="ind-row-h"><span class="ind-n">${pad(i)} / ${pad(industries.length - 1)}</span><span class="ibox">${icon(d.icon)}</span></div>
       <div class="ind-row-b"><h2>${esc(d.name)}</h2><p class="ind-line">${esc(d.line)}</p><p>${esc(d.para)}</p>
-        ${prods.length ? `<div class="ind-prods"><small>From our catalogue</small><div class="chips">${prods.map(p => `<a class="chip" href="products/${p.slug}.html">${esc(p.name.replace(/\s*\(Natural Indian\)/, ''))}</a>`).join('')}</div></div>` : ''}
+        ${prods.length ? `<div class="ind-prods"><small>From our catalogue</small><div class="chips">${prods.map(p => `<a class="chip plink" href="products/${p.slug}.html" title="View ${esc(p.name)}">${esc(p.name.replace(/\s*\(Natural Indian\)/, ''))}${icon('arrowUR')}</a>`).join('')}</div></div>` : ''}
         <button class="btn btn-rust sm" data-quote data-msg="Industry / application: ${esc(d.name)} — ">Request a Quote ${icon('arrow')}</button>
       </div>
     </article>`;
@@ -411,6 +413,7 @@ export function renderPDP(p, products) {
 <section class="sec">
   <div class="wrap-n d-grid">
     <div data-reveal><p class="eyebrow">Technical specifications</p><h2 class="h2">The full <em>data sheet</em>.</h2><p class="lede" style="margin:20px 0 26px">Every parameter is measured in our in-house laboratory. A batch-specific Certificate of Analysis is available on request before order confirmation.</p>
+      <a class="csv-dl" href="${base}assets/data/datasheets/${datasheetFile(p)}?v=${datasheetVersion(p)}" download="${datasheetFile(p)}" type="text/csv">${icon('download')}<span>Download data sheet <small>CSV</small></span></a>
       <div class="entry acc" data-acc="multi"><div class="acc-item"><button class="acc-q" aria-expanded="false">Catalogue entry — full product note<span class="tg">${icon('plus')}</span></button><div class="acc-a"><div>
         <h5>${p.cat === 'mfg' ? 'Manufactured note' : 'Quality assured note'}</h5><p>${esc(NOTES[p.cat])}</p>
         <h5>Overview</h5><p>${esc(p.overview)}</p><h5>Characteristics</h5><p>${esc(p.characteristics)}</p><h5>Appearance</h5><p>${esc(p.appearance)}</p><h5>Applications &amp; uses</h5><p>${esc(p.applications)}</p>

@@ -142,6 +142,12 @@
   /* ───────────────────────── shell ───────────────────────── */
   const TABS = [['responses', 'Responses'], ['products', 'Products'], ['faqs', 'FAQs'], ['content', 'Page content & forms'], ['settings', 'Settings']];
   let main, pubState;
+  // CMS role: 'admin' = full access; 'employee' = view everything + reorder products / FAQs.
+  // The database enforces the same rules (supabase/schema.sql); this only shapes the screens.
+  let ROLE = null;
+  const isAdmin = () => ROLE === 'admin';
+  // read-only view of a form: disable every field and remove the add / remove / move controls
+  const lockForm = (node) => { node.querySelectorAll('input, select, textarea').forEach(e => { e.disabled = true; }); node.querySelectorAll('.row-tools, .add').forEach(e => e.remove()); return node; };
 
   async function boot() {
     if (!BASE || !KEY) {
@@ -151,9 +157,12 @@
       return;
     }
     if (!session) return renderLogin();
-    let ok;
-    try { ok = (await api('rpc/is_admin', { method: 'POST', body: {} })).data; } catch (e) { return renderLogin(e.message); }
-    if (!ok) { const who = session.email; signOut(true); renderLogin(`${who || 'This account'} is not an admin. Ask the site owner to add it (see supabase/README.md).`); return; }
+    try { ROLE = (await api('rpc/my_role', { method: 'POST', body: {} })).data; }
+    catch (e) {
+      // database from before roles existed (schema.sql not re-run yet): every CMS account is an admin
+      try { ROLE = (await api('rpc/is_admin', { method: 'POST', body: {} })).data ? 'admin' : null; } catch (x) { return renderLogin(x.message); }
+    }
+    if (ROLE !== 'admin' && ROLE !== 'employee') { const who = session.email; signOut(true); renderLogin(`${who || 'This account'} does not have CMS access. Ask the site owner to add it (see supabase/README.md).`); return; }
 
     pubState = el('span', { class: 'pub-state' });
     const pubBtn = el('button', { class: 'btn primary', text: 'Publish to website', onclick: (e) => publish(e.currentTarget) });
@@ -162,7 +171,9 @@
     put(clear(app), 
       el('header', { class: 'top' },
         el('div', { class: 'brand' }, el('img', { src: '../assets/img/logo-light.png', alt: '', width: 46, height: 35 }), el('b', { text: 'Alphapine CMS' })),
-        el('div', { class: 'top-r' }, pubState, pubBtn, el('span', { class: 'who', text: session.email }), el('button', { class: 'btn ghost', text: 'Sign out', onclick: () => signOut() }))),
+        el('div', { class: 'top-r' }, pubState, isAdmin() ? pubBtn : null,
+          el('span', { class: `role-badge ${ROLE}`, text: isAdmin() ? 'Admin' : 'Employee · view & reorder', title: isAdmin() ? 'Full access' : 'You can view everything and change the order of products and FAQs. Editing and publishing are for admins.' }),
+          el('span', { class: 'who', text: session.email }), el('button', { class: 'btn ghost', text: 'Sign out', onclick: () => signOut() }))),
       nav, main);
     addEventListener('hashchange', route);
     route();
@@ -257,10 +268,10 @@
       const { data, total } = await api(`leads?select=*&order=${R.sort}.${R.dir}.nullslast,id.desc&offset=${R.page * R.size}&limit=${R.size}${filt ? `&${filt}` : ''}`, { prefer: 'count=exact' });
       const cols = [['created_at', 'Received'], ['form', 'Form'], ['name', 'Name'], ['company', 'Company'], ['email', 'Email'], ['product', 'Product'], ['inquiry_type', 'Type / document'], ['status', 'Status']];
       const all = el('input', { type: 'checkbox', 'aria-label': 'Select all on this page', onchange: (e) => { data.forEach(r => e.target.checked ? picked.add(r.id) : picked.delete(r.id)); tableBox.querySelectorAll('tbody input[type=checkbox]').forEach(c => { c.checked = e.target.checked; }); renderBulk(); } });
-      const thead = el('thead', {}, el('tr', {}, el('th', { class: 'cb' }, all), cols.map(([k, label]) => el('th', { 'aria-sort': R.sort === k ? (R.dir === 'asc' ? 'ascending' : 'descending') : 'none' },
+      const thead = el('thead', {}, el('tr', {}, isAdmin() ? el('th', { class: 'cb' }, all) : null, cols.map(([k, label]) => el('th', { 'aria-sort': R.sort === k ? (R.dir === 'asc' ? 'ascending' : 'descending') : 'none' },
         el('button', { class: 'sort', onclick: () => { R.dir = R.sort === k ? (R.dir === 'desc' ? 'asc' : 'desc') : (k === 'created_at' ? 'desc' : 'asc'); R.sort = k; apply(); } }, label, R.sort === k ? (R.dir === 'asc' ? ' ▲' : ' ▼') : '')))));
       const tbody = el('tbody', {}, data.map(r => el('tr', { class: r.status === 'new' ? 'unread' : '', tabindex: 0, onclick: (e) => { if (!e.target.closest('input')) openLead(r, load, loadCounts); }, onkeydown: (e) => { if (e.key === 'Enter') openLead(r, load, loadCounts); } },
-        el('td', { class: 'cb' }, el('input', { type: 'checkbox', 'aria-label': `Select ${r.name}`, onchange: (e) => { e.target.checked ? picked.add(r.id) : picked.delete(r.id); renderBulk(); } })),
+        isAdmin() ? el('td', { class: 'cb' }, el('input', { type: 'checkbox', 'aria-label': `Select ${r.name}`, onchange: (e) => { e.target.checked ? picked.add(r.id) : picked.delete(r.id); renderBulk(); } })) : null,
         el('td', { class: 'nowrap', text: fmtDate(r.created_at) }),
         el('td', {}, el('span', { class: `tag f-${r.form}`, text: FORMS[r.form] || r.form })),
         el('td', { class: 'strong', text: r.name }), el('td', { text: r.company || '—' }), el('td', { text: r.email }),
@@ -315,6 +326,12 @@
       el('label', { for: 'd-notes', text: 'Internal notes' }), notes);
     const save = el('button', { class: 'btn primary', text: 'Save', onclick: (e) => busy(e.currentTarget, async () => { await api(`leads?id=eq.${r.id}`, { method: 'PATCH', body: { status: status.value, notes: notes.value || null }, prefer: 'return=minimal' }); toast('Saved.'); close(); reload(); recount(); }) });
     const del = el('button', { class: 'btn danger', text: 'Delete', onclick: (e) => { if (confirm('Permanently delete this response?')) busy(e.currentTarget, async () => { await api(`leads?id=eq.${r.id}`, { method: 'DELETE', prefer: 'return=minimal' }); toast('Deleted.'); close(); reload(); recount(); }); } });
+    if (!isAdmin()) {
+      status.disabled = true; notes.readOnly = true; notes.placeholder = '';
+      put(body, el('p', { class: 'muted', text: 'View only — an admin updates status and notes.' }));
+      drawer(`${r.name}${r.company ? ` · ${r.company}` : ''}`, body, []);
+      return;
+    }
     const close = drawer(`${r.name}${r.company ? ` · ${r.company}` : ''}`, body, [del, save]);
     if (r.status === 'new') { status.value = 'in_progress'; } // opening a new response suggests it is being handled; nothing changes until Save
   }
@@ -521,7 +538,7 @@
     let orderDirty = false;
     const F = { q: '', cat: '' };
     const head = el('div', { class: 'vhead' }, el('div', {}, el('h1', { text: 'Products' }), el('p', { class: 'muted', text: 'The catalogue grid and every product page. Drag or use the arrows to change catalogue order. Hidden products have no page on the live site.' })),
-      el('div', { class: 'row' }, el('button', { class: 'btn primary', text: '+ New product', onclick: () => newProduct() })));
+      isAdmin() ? el('div', { class: 'row' }, el('button', { class: 'btn primary', text: '+ New product', onclick: () => newProduct() })) : el('span', { class: 'role-note', text: 'View & reorder only' }));
     const search = el('input', { type: 'search', placeholder: 'Search name, CAS, letter…', 'aria-label': 'Search products' });
     const catSel = el('select', { 'aria-label': 'Category' }, el('option', { value: '', text: 'All categories' }), Object.entries(CAT).map(([v, t]) => el('option', { value: v, text: t })));
     const saveOrder = el('button', { class: 'btn primary', text: 'Save order', hidden: true, onclick: (e) => busy(e.currentTarget, async () => {
@@ -544,7 +561,7 @@
         el('thead', {}, el('tr', {}, ['Order', 'Letter', 'Product', 'CAS', 'Category', 'Live', 'Updated', ''].map(t => el('th', { text: t })))),
         el('tbody', {}, vis.map(r => {
           const i = rows.indexOf(r);
-          const live = el('input', { type: 'checkbox', checked: r.published, 'aria-label': `Show ${r.data.name} on the website`, onchange: async (e) => {
+          const live = el('input', { type: 'checkbox', checked: r.published, disabled: !isAdmin(), 'aria-label': `Show ${r.data.name} on the website`, onchange: async (e) => {
             try { await api(`products?slug=eq.${q(r.slug)}`, { method: 'PATCH', body: { published: e.target.checked }, prefer: 'return=minimal' }); r.published = e.target.checked; draw(); toast(`${r.data.name} will be ${r.published ? 'shown' : 'hidden'} after the next publish.`); edited(); }
             catch (x) { e.target.checked = !e.target.checked; fail(x); }
           } });
@@ -561,10 +578,10 @@
             el('td', {}, el('label', { class: 'switch' }, live, el('span', { 'aria-hidden': 'true' }))),
             el('td', { class: 'nowrap muted', text: fmtDate(r.updated_at) }),
             el('td', { class: 'nowrap actions' },
-              el('button', { class: 'btn', text: 'Edit', onclick: () => editProduct(r) }),
-              el('button', { class: 'btn ghost', text: 'Duplicate', onclick: () => editProduct(r, true) }),
+              el('button', { class: 'btn', text: isAdmin() ? 'Edit' : 'View details', onclick: () => editProduct(r) }),
+              isAdmin() ? el('button', { class: 'btn ghost', text: 'Duplicate', onclick: () => editProduct(r, true) }) : null,
               el('a', { class: 'btn ghost', href: `../products/${r.slug}`, target: '_blank', rel: 'noopener', text: 'View' }),
-              el('button', { class: 'btn ghost danger', text: 'Delete', onclick: (e) => { if (confirm(`Delete "${r.data.name}" from the CMS? Its page disappears from the website at the next publish.`)) busy(e.currentTarget, async () => { await api(`products?slug=eq.${q(r.slug)}`, { method: 'DELETE', prefer: 'return=minimal' }); rows = rows.filter(x => x !== r); draw(); toast('Product deleted.'); edited(); }); } })));
+              !isAdmin() ? null : el('button', { class: 'btn ghost danger', text: 'Delete', onclick: (e) => { if (confirm(`Delete "${r.data.name}" from the CMS? Its page disappears from the website at the next publish.`)) busy(e.currentTarget, async () => { await api(`products?slug=eq.${q(r.slug)}`, { method: 'DELETE', prefer: 'return=minimal' }); rows = rows.filter(x => x !== r); draw(); toast('Product deleted.'); edited(); }); } })));
         }))));
     }
     draw();
@@ -605,6 +622,11 @@
         dirty = false; close(); edited(); route();
       }) });
       const cancel = el('button', { class: 'btn ghost', text: 'Cancel', onclick: () => { if (!dirty || confirm('Discard unsaved changes?')) close(); } });
+      if (!isAdmin()) {
+        lockForm(form); raw.remove();
+        const closeRo = drawer(`${row.data.name} · view only`, el('div', { class: 'drawer-body' }, form), [el('button', { class: 'btn ghost', text: 'Close', onclick: () => closeRo() })], true);
+        return;
+      }
       const close = drawer(isNew ? 'New product' : `Edit · ${row.data.name}`, el('div', { class: 'drawer-body' }, form), [cancel, save], true);
     }
   }
@@ -618,25 +640,30 @@
     const saveBtn = el('button', { class: 'btn primary', text: 'Save changes', onclick: (e) => busy(e.currentTarget, save) });
     const dirtyNote = el('span', { class: 'pending', text: 'Unsaved changes', hidden: true });
     const mark = () => { dirtyNote.hidden = false; };
-    put(main, el('div', { class: 'vhead' }, el('div', {}, el('h1', { text: 'FAQs' }), el('p', { class: 'muted', text: 'Questions and answers in the FAQ section, in display order. Untick "Live" to hide one without deleting it.' })),
-      el('div', { class: 'row' }, dirtyNote, el('button', { class: 'btn', text: '+ Add question', onclick: () => { items.push({ question: '', answer: '', published: true }); mark(); draw(); list.lastElementChild.querySelector('input').focus(); } }), saveBtn)), list);
+    if (!isAdmin()) saveBtn.textContent = 'Save order';
+    put(main, el('div', { class: 'vhead' }, el('div', {}, el('h1', { text: 'FAQs' }), el('p', { class: 'muted', text: isAdmin() ? 'Questions and answers in the FAQ section, in display order. Untick "Live" to hide one without deleting it.' : 'Questions and answers in the FAQ section, in display order. You can change the order; editing is for admins.' })),
+      el('div', { class: 'row' }, dirtyNote, isAdmin() ? el('button', { class: 'btn', text: '+ Add question', onclick: () => { items.push({ question: '', answer: '', published: true }); mark(); draw(); list.lastElementChild.querySelector('input').focus(); } }) : null, saveBtn)), list);
     let dragFrom = null;
     function draw() {
       put(clear(list), items.map((it, i) => {
-        const qIn = el('input', { type: 'text', value: it.question, 'aria-label': `Question ${i + 1}`, placeholder: 'Question', oninput: (e) => { it.question = e.target.value; mark(); } });
-        const aIn = el('textarea', { rows: 3, value: it.answer, 'aria-label': `Answer ${i + 1}`, placeholder: 'Answer', oninput: (e) => { it.answer = e.target.value; mark(); } });
+        const qIn = el('input', { type: 'text', value: it.question, readOnly: !isAdmin(), 'aria-label': `Question ${i + 1}`, placeholder: 'Question', oninput: (e) => { it.question = e.target.value; mark(); } });
+        const aIn = el('textarea', { rows: 3, value: it.answer, readOnly: !isAdmin(), 'aria-label': `Answer ${i + 1}`, placeholder: 'Answer', oninput: (e) => { it.answer = e.target.value; mark(); } });
         // only the grip starts a drag, so text in the fields stays selectable
         return el('div', { class: `faq-item ${it.published ? '' : 'muted-row'}`, ondragstart: () => { dragFrom = i; }, ondragend: (e) => { e.currentTarget.draggable = false; }, ondragover: (e) => e.preventDefault(), ondrop: (e) => { e.preventDefault(); if (dragFrom != null && dragFrom !== i) { items.splice(i, 0, items.splice(dragFrom, 1)[0]); mark(); draw(); } dragFrom = null; } },
           el('div', { class: 'faq-tools' }, el('span', { class: 'grip', 'aria-hidden': 'true', text: '⋮⋮', title: 'Drag to reorder', onmousedown: (e) => { e.currentTarget.closest('.faq-item').draggable = true; }, onmouseup: (e) => { e.currentTarget.closest('.faq-item').draggable = false; } }), el('b', { text: String(i + 1).padStart(2, '0') }),
             el('button', { class: 'icon', 'aria-label': 'Move up', disabled: i === 0, onclick: () => { items.splice(i - 1, 0, items.splice(i, 1)[0]); mark(); draw(); } }, '▲'),
             el('button', { class: 'icon', 'aria-label': 'Move down', disabled: i === items.length - 1, onclick: () => { items.splice(i + 1, 0, items.splice(i, 1)[0]); mark(); draw(); } }, '▼'),
-            el('label', { class: 'inline' }, el('input', { type: 'checkbox', checked: it.published, onchange: (e) => { it.published = e.target.checked; mark(); draw(); } }), ' Live'),
-            el('button', { class: 'btn ghost danger', text: 'Delete', onclick: () => { if (confirm('Delete this question?')) { if (it.id) removed.push(it.id); items.splice(i, 1); mark(); draw(); } } })),
+            el('label', { class: 'inline' }, el('input', { type: 'checkbox', checked: it.published, disabled: !isAdmin(), onchange: (e) => { it.published = e.target.checked; mark(); draw(); } }), ' Live'),
+            isAdmin() ? el('button', { class: 'btn ghost danger', text: 'Delete', onclick: () => { if (confirm('Delete this question?')) { if (it.id) removed.push(it.id); items.splice(i, 1); mark(); draw(); } } }) : null),
           qIn, aIn);
       }));
     }
     draw();
     async function save() {
+      if (!isAdmin()) {   // employees: order only
+        for (const [i, it] of items.entries()) { const o = orig.find(x => x.id === it.id); if (o && o.sort_order !== (i + 1) * 10) await api(`faqs?id=eq.${it.id}`, { method: 'PATCH', body: { sort_order: (i + 1) * 10 }, prefer: 'return=minimal' }); }
+        dirtyNote.hidden = true; toast('FAQ order saved. An admin publishes it to the website.'); edited(); route(); return;
+      }
       const bad = items.findIndex(it => !it.question.trim() || !it.answer.trim());
       if (bad >= 0) { toast(`Question ${bad + 1} needs both a question and an answer.`, 'err'); return; }
       for (const id of removed.splice(0)) await api(`faqs?id=eq.${id}`, { method: 'DELETE', prefer: 'return=minimal' });
@@ -667,7 +694,7 @@
       { key: 'title', label: 'Title', type: 'text' },
       { key: 'sub', label: 'Sub-heading', type: 'textarea', rows: 2 },
       { key: 'submit', label: 'Submit button label', type: 'text' },
-      { key: 'inquiry_types', label: 'Inquiry type options', type: 'list', help: 'Choices in the "Inquiry Type" dropdown of the quote and contact forms, in this order. Keep "Sample request" and "Technical datasheet / CoA" spelled exactly as they are if you want their special titles and download link to keep working.' }]],
+      { key: 'inquiry_types', label: 'Inquiry type options', type: 'list', help: 'Choices in the "Inquiry Type" dropdown of the quote and contact forms, in this order. Keep "Sample request" spelled exactly as it is: the "Request a Sample" buttons select it.' }]],
     ['contact_form', 'Contact form (Resources section)', [
       { key: 'title', label: 'Title', type: 'text' },
       { key: 'sub', label: 'Sub-heading', type: 'textarea', rows: 2 },
@@ -697,6 +724,7 @@
             await api('site_content?on_conflict=key', { method: 'POST', body: { key, value: clean }, prefer: 'resolution=merge-duplicates,return=minimal' });
             note.textContent = `Saved ${fmtDate(new Date().toISOString())}`; toast(`${title} saved. Publish to update the website.`); edited();
           }) })));
+      if (!isAdmin()) { lockForm(card); card.querySelector('.row.end').remove(); }
       put(main, card);
     }
   }
@@ -704,8 +732,19 @@
   /* ═════════════════════════ SETTINGS ═════════════════════════ */
   async function viewSettings() {
     const s = await getSettings();
+    if (!isAdmin()) {
+      put(main, el('div', { class: 'vhead' }, el('div', {}, el('h1', { text: 'Settings' }))),
+        el('section', { class: 'card' }, el('div', { class: 'card-h' }, el('h2', { text: 'Your access' })),
+          el('p', { text: `You are signed in as ${session.email} with an employee account.` }),
+          el('ul', {}, el('li', { text: 'View: responses (including CSV export), products, FAQs, page content and form settings.' }),
+            el('li', { text: 'Change the order of products and FAQs.' }),
+            el('li', { text: 'Editing content, response status and notes, and publishing to the website are done by admins.' })),
+          el('p', { class: 'muted', text: s.last_published_at ? `The website was last published ${fmtDate(s.last_published_at)}.` : 'Not published from the CMS yet.' })));
+      return;
+    }
     const hook = el('input', { type: 'url', id: 's-hook', value: s.deploy_hook_url || '', placeholder: 'https://api.vercel.com/v1/integrations/deploy/…' });
-    const admins = (await api('admins?select=user_id,created_at')).data || [];
+    const admins = (await api('admins?select=user_id,role,created_at')).data || [];
+    const nAdmin = admins.filter(a => (a.role || 'admin') === 'admin').length, nEmp = admins.length - nAdmin;
     put(main, el('div', { class: 'vhead' }, el('div', {}, el('h1', { text: 'Settings' }))),
       el('section', { class: 'card' }, el('div', { class: 'card-h' }, el('h2', { text: 'Publishing' })),
         el('p', { class: 'muted', text: 'The "Publish to website" button calls a Vercel Deploy Hook, which rebuilds the site from the CMS. Create one in Vercel → Project → Settings → Git → Deploy Hooks (branch: main) and paste its URL here.' }),
@@ -716,11 +755,11 @@
           if (v && !/^https:\/\/api\.vercel\.com\/v1\/integrations\/deploy\//.test(v)) { toast('That does not look like a Vercel Deploy Hook URL (it starts with https://api.vercel.com/v1/integrations/deploy/).', 'err'); return; }
           await setSetting('deploy_hook_url', v || null); toast('Saved.');
         }) }))),
-      el('section', { class: 'card' }, el('div', { class: 'card-h' }, el('h2', { text: 'Admin accounts' })),
-        el('p', { text: `${admins.length} admin account${admins.length === 1 ? '' : 's'} can sign in. You are signed in as ${session.email}.` }),
-        el('p', { class: 'muted', text: 'To add an admin: in Supabase → Authentication → Users, click "Add user" (email + password, auto-confirm), then in Supabase → SQL Editor run:' }),
-        el('pre', { class: 'mono', text: "insert into public.admins (user_id)\nselect id from auth.users where email = 'new.admin@example.com';" }),
-        el('p', { class: 'muted', text: 'To remove one, delete the user in Supabase → Authentication → Users.' })));
+      el('section', { class: 'card' }, el('div', { class: 'card-h' }, el('h2', { text: 'CMS accounts' })),
+        el('p', { text: `${nAdmin} admin${nAdmin === 1 ? '' : 's'} (full access) and ${nEmp} employee${nEmp === 1 ? '' : 's'} (view & reorder only). You are signed in as ${session.email}.` }),
+        el('p', { class: 'muted', text: 'To add someone: in Supabase → Authentication → Users, click "Add user" (email + password, auto-confirm), then in Supabase → SQL Editor run one of:' }),
+        el('pre', { class: 'mono', text: "-- employee: view everything, reorder products & FAQs\ninsert into public.admins (user_id, role)\nselect id, 'employee' from auth.users where email = 'person@example.com';\n\n-- admin: full access\ninsert into public.admins (user_id, role)\nselect id, 'admin' from auth.users where email = 'person@example.com';\n\n-- change someone's role\nupdate public.admins set role = 'employee'\nwhere user_id = (select id from auth.users where email = 'person@example.com');" }),
+        el('p', { class: 'muted', text: 'To remove someone, delete the user in Supabase → Authentication → Users.' })));
   }
 
   /* ───────────────────────── start ───────────────────────── */

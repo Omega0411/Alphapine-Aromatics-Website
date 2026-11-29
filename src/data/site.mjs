@@ -9,12 +9,11 @@ export const site = {
   email: 'reachus@alphapineandaromatics.com',
   phoneDisplay: '+91 99991 99229',
   whatsapp: '919999199229',             // country code + number, digits only
-  address: 'Alphapine & Aromatics Pvt. Ltd. — C-17, C-18, C-19 Industrial Area, Pandoga, UNA, H.P. – 177207',
+  address: 'Alphapine & Aromatics Pvt. Ltd. — C-10, C-18, C-19 Industrial Area, Pandoga, UNA, H.P. – 177207, India',
   url: 'https://alphapine.in',          // TODO: production domain (used for canonical/OG tags)
   social: [
     ['LinkedIn', 'https://www.linkedin.com/company/alphapine-and-aromatics-pvt-ltd/', 'in'],
     ['Instagram', 'https://www.instagram.com/alphapinearomaticspvt/', 'ig'],
-    ['YouTube', '#', 'yt'],
     ['WhatsApp', 'wa', 'wa'],
   ],
 };
@@ -29,6 +28,9 @@ export const nav = [
 ];
 
 export const hero = {
+  // heading: words wrapped in *asterisks* are italic accents; | is a line break (desktop only)
+  heading: 'Trusted for | *Aromatic* *Chemicals* | & *Essential* *Oils*',
+  tagline: 'Shaping the future of aromatics.',
   pill: 'B2B Chemical Manufacturing Excellence',
   // Design copy said "pharma-grade synthetic camphor" — not in the 16-product catalogue, so it is not claimed here.
   body: "India's trusted manufacturer of high-purity terpene derivatives, essential oils and aroma chemicals — delivering precision chemistry to pharmaceutical, FMCG and industrial sectors worldwide.",
@@ -64,8 +66,8 @@ export const catalogueIntro = 'Seven products manufactured at our fully automate
 // `products` are catalogue slugs whose listed applications (products.mjs → uses) cover that industry.
 // Empty where the catalogue lists no matching application — the page then shows only the quote CTA.
 export const industriesIntro = {
-  home: 'Our terpene derivatives, essential oils and aroma chemicals reach well beyond gum turpentine derivatives — into eleven industries, from pharmaceutical actives to agarbatti, paints and home care.',
-  page: 'Terpene derivatives, essential oils and aroma chemicals from Alphapine & Aromatics go into formulations across eleven industries. Every batch is tested in our in-house laboratory before dispatch — tell us your application and we will match the product and grade.',
+  home: 'Our terpene derivatives, essential oils and aroma chemicals reach well beyond gum turpentine derivatives — into ten industries, from pharmaceutical actives to agarbatti, paints and home care.',
+  page: 'Terpene derivatives, essential oils and aroma chemicals from Alphapine & Aromatics go into formulations across ten industries. Every batch is tested in our in-house laboratory before dispatch — tell us your application and we will match the product and grade.',
 };
 
 export const industries = [
@@ -73,10 +75,6 @@ export const industries = [
     line: 'APIs, intermediates, excipients and aroma-chemical inputs for pharma applications.',
     para: 'Our portfolio for pharma runs from menthol, eucalyptol, eucalyptus oil and camphor oil to Terpineol in a Medicinal Grade and Alpha Pinene as a pharma intermediate. Every batch is GC-MS profiled in our in-house laboratory, and a batch Certificate of Analysis can accompany your order.',
     products: ['menthol', 'eucalyptol', 'eucalyptus-oil', 'camphor-oil', 'terpineol', 'alpha-pinene', 'l-carvone', 'eugenol'] },
-  { slug: 'nutraceuticals', name: 'Nutraceuticals', icon: 'leafdrop',
-    line: 'Ingredients and aroma / flavour inputs for nutraceutical and wellness formulations.',
-    para: 'Suitability depends on grade and your regulatory requirement — share the formulation and target specification, and our team will advise on the right product, grade and supporting documentation.',
-    products: [] },
   { slug: 'soaps-detergents', name: 'Soaps & Detergents', icon: 'soap',
     line: 'Fragrance and functional ingredients for bar soaps, liquid soaps, detergents and washing products.',
     para: 'Pine Oil, Dipentine and Terpinyl Acetate are manufactured at our own plant; essential oils such as citronella, clove, eucalyptus and lemongrass are re-tested in-house before dispatch.',
@@ -162,13 +160,13 @@ export const resources = {
   ],
 };
 
-export const inquiryTypes = ['Product quote', 'Sample request', 'Technical datasheet / CoA', 'Bulk / export order', 'General enquiry'];
+export const inquiryTypes = ['Sample request', 'Bulk / export order', 'General enquiry'];
 
 export const faq = [
   ['What is the difference between "Manufactured" and "Quality Assured" products?',
     'Manufactured products (Terpineol, Pine Oil, Dipentine, DD Turpentine Oil, Longifolene, Alpha Pinene and Terpinyl Acetate) are produced at our own fully automated plant by fractional distillation of Gum Turpentine Oil. Quality Assured products are procured from verified sources and re-tested in our in-house laboratory — GC-MS plus physical and chemical parameters — before every dispatch. Both carry the same release standard.'],
   ['What is your manufacturing feedstock and process?',
-    'Gum Turpentine Oil (GTO) is the exclusive feedstock — the plant operates entirely without pine needles. GTO is processed through highly controlled fractional distillation using packed distillation columns for precise fraction separation, reactors for controlled chemical transformations, and a thermic fluid heating system for stable, uniform heat transfer.'],
+    'Gum Turpentine Oil (GTO) is the exclusive feedstock — the plant operates entirely without pine needles. GTO is processed through highly controlled fractional distillation using packed distillation columns for precise fraction separation, reactors for controlled chemical transformations, and a thermic fluid heating system for stable, uniform heat transfer. We support the local economy by sourcing our Gum Turpentine Oil (GTO) from Himalayan states such as Himachal Pradesh and Uttarakhand. By purchasing from these regional sources and manufacturing our products in India, we proudly contribute to the local value chain and offer products made in India.'],
   ['Can I request a Certificate of Analysis (CoA) and GC-MS report?',
     'Yes. Every batch is tested in-house before dispatch, so a batch-specific Certificate of Analysis — including the GC-MS profile and physical constants such as specific gravity, refractive index, optical rotation and flash point where applicable — can be shared with your quotation or order.'],
   ['What grades and purities are available for Terpineol and Pine Oil?',
@@ -180,7 +178,7 @@ export const faq = [
   ['Are your products suitable for pharmaceutical and food applications?',
     'Several are used there: Terpineol is FEMA-listed as a flavouring agent and offered in a Medicinal Grade; L-Carvone is verified against pharmaceutical and food-grade specifications; Eucalyptol 99% is preferred for precise pharmaceutical and flavour dosing. Suitability depends on grade and your regulatory requirement — tell us the application and we will advise.'],
   ['How is packaging handled for bulk shipments?',
-    'Packaging is specified with each quotation according to product, volume and destination. Oxidation-sensitive terpenes such as Alpha Pinene and DD Turpentine Oil are shipped in sealed containers, as their stability requires.'],
+    'Every material is packed and sealed in brand-new containers of various sizes to protect the quality and chemistry of our products. Container type and size are confirmed with each quotation according to product, volume and destination.'],
 ];
 
 // ── CMS-editable copy & form settings ─────────────────────────────────────────
