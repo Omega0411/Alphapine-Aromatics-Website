@@ -145,6 +145,9 @@ pre.mono{background:var(--cream-2);padding:12px 14px;border-radius:9px;white-spa
 .card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:20px 22px;margin-bottom:16px;display:flex;flex-direction:column;gap:12px}
 .card-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
 .card p{margin:0}
+#notify label{font-size:13px;font-weight:500;margin-bottom:-6px}#notify label.check{display:flex;align-items:center;gap:8px;margin:0;font-weight:400}#notify label.check input{width:16px;height:16px}
+#notify .muted{font-size:13px}#notify .n-h{margin:10px 0 0;font-size:15px}#notify .n-ok{color:var(--forest);font-weight:500}#notify .n-err{color:var(--danger)}#notify .n-when{white-space:nowrap}
+@media (max-width:760px){#notify .n-when{white-space:normal;width:76px;font-size:12.5px}#notify .tbl td{padding:10px 8px;vertical-align:top;overflow-wrap:anywhere}#notify .tbl{min-width:0}}
 
 .toast{position:fixed;left:50%;bottom:22px;z-index:100;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--forest);color:#fff;padding:12px 18px;border-radius:10px;font-size:14px;max-width:min(560px,92vw);box-shadow:var(--sh);transition:opacity .25s,transform .25s}
 .toast.show{opacity:1;transform:translate(-50%,0)}.toast.err{background:var(--danger)}

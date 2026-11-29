@@ -10,6 +10,7 @@
 --   admins        who may use /admin, and as what: role 'admin' (full access) or 'employee'
 --                 (view everything + reorder products/FAQs; no edits, no publishing)
 --   admin_settings deploy hook, last publish     admins only
+-- Email notifications for new submissions are in notifications.sql (run after this file).
 -- ════════════════════════════════════════════════════════════════════════════
 
 -- ── admins (CMS accounts) ──────────────────────────────────────────────────────

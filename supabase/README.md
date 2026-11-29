@@ -9,7 +9,7 @@ Admins use it to manage:
 | **Products** | The catalogue grid and every product page: edit every field, reorder the grid, hide or show products, duplicate, add or delete products. |
 | **FAQs** | Add, edit, reorder, hide or delete questions. |
 | **Page content & forms** | Catalogue and FAQ section headings and intros; form titles, button labels, inquiry-type options, the TDS / MSDS confirmation message and the consent text. |
-| **Settings** | The Vercel Deploy Hook used by **Publish to website**; how to add admins and employees. |
+| **Settings** | The Vercel Deploy Hook used by **Publish to website**; email notifications for new submissions; how to add admins and employees. |
 
 **Two roles.** The database enforces these rules, not just the screens, so they hold even if
 someone bypasses the CMS and calls Supabase directly.
@@ -97,6 +97,44 @@ They can never read them, and they cannot change content.
    for branch `main`, then copy its URL.
 2. Open `https://<your-domain>/admin`, sign in, go to **Settings**, paste the URL and click **Save**.
 
+### 6. Email notifications for new form submissions
+Every new Request a Quote, contact / brochure and TDS / MSDS submission is emailed to the
+addresses you choose, in addition to appearing in **Responses**. Replying to the email answers
+the customer directly (the email's Reply-To is the customer's address). The database sends
+the email itself, so it works no matter which page or device the visitor used.
+
+1. **Create a Resend account** at **resend.com**. The free plan covers 3,000 emails a month
+   (100 a day).
+2. **Verify your domain:** **Resend → Domains → Add domain**, enter `alphapineandaromatics.com`.
+   Resend lists a few DNS records (TXT / MX). Add them where the domain's DNS is managed
+   (your domain registrar or hosting panel), then click **Verify** in Resend. This usually
+   takes minutes, but can take a few hours. Until it is verified, Resend refuses to send, and
+   CMS → Settings shows that reason.
+3. **Create an API key:** **Resend → API Keys → Create API key**. Choose permission
+   **Sending access** and restrict it to your domain. Copy the key (it starts with `re_`).
+4. **Supabase → SQL Editor:** paste all of [`notifications.sql`](notifications.sql) and click
+   **Run**. This also switches on Supabase's `pg_net` extension, which the database uses to
+   call Resend.
+5. **`/admin` → Settings → Email notifications:**
+   - **Send to:** one address per line. `reachus@alphapineandaromatics.com` is filled in;
+     add the other company addresses.
+   - **Sender:** leave blank for `Alphapine Website <notifications@alphapineandaromatics.com>`.
+     If you change it, the address must be on the domain you verified.
+   - **Resend API key:** paste the key and click **Save**.
+6. Click **Send test email** and check each inbox, including spam folders. The CMS shows
+   whether Resend accepted it. **Recent notifications** shows the result for every
+   submission, with Resend's reason if one was refused.
+
+How it behaves:
+- A submission is always saved, even if the email fails or Resend is down.
+- The API key is stored encrypted in Supabase Vault. The CMS can replace it but never show it,
+  and it never reaches the website.
+- Only admins see or change these settings.
+- At most 60 notification emails are sent per hour. This protects your Resend quota if a bot
+  floods the forms; any extra submissions are still saved in Responses.
+- The chat assistant hands visitors over to WhatsApp, which already notifies your phone, so it
+  sends no email.
+
 Setup is complete. Make a small edit (for example an FAQ), click **Publish to website** and
 check the live site after about 2 minutes.
 
@@ -115,6 +153,7 @@ When the site code changes the access rules or bundled content, run these once i
    packaging FAQ, and removes "Product quote" and "Technical datasheet / CoA" from the inquiry
    types. Your CMS content overrides the code, so these changes reach the live site only after
    this runs (or after the same edits are made in `/admin`), followed by **Publish to website**.
+3. **Email notifications, 30 Nov 2026:** follow step 6 above.
 
 ---
 
