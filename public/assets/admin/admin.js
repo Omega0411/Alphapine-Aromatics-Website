@@ -755,11 +755,81 @@
           if (v && !/^https:\/\/api\.vercel\.com\/v1\/integrations\/deploy\//.test(v)) { toast('That does not look like a Vercel Deploy Hook URL (it starts with https://api.vercel.com/v1/integrations/deploy/).', 'err'); return; }
           await setSetting('deploy_hook_url', v || null); toast('Saved.');
         }) }))),
+      await emailSettings(s),
       el('section', { class: 'card' }, el('div', { class: 'card-h' }, el('h2', { text: 'CMS accounts' })),
         el('p', { text: `${nAdmin} admin${nAdmin === 1 ? '' : 's'} (full access) and ${nEmp} employee${nEmp === 1 ? '' : 's'} (view & reorder only). You are signed in as ${session.email}.` }),
         el('p', { class: 'muted', text: 'To add someone: in Supabase → Authentication → Users, click "Add user" (email + password, auto-confirm), then in Supabase → SQL Editor run one of:' }),
         el('pre', { class: 'mono', text: "-- employee: view everything, reorder products & FAQs\ninsert into public.admins (user_id, role)\nselect id, 'employee' from auth.users where email = 'person@example.com';\n\n-- admin: full access\ninsert into public.admins (user_id, role)\nselect id, 'admin' from auth.users where email = 'person@example.com';\n\n-- change someone's role\nupdate public.admins set role = 'employee'\nwhere user_id = (select id from auth.users where email = 'person@example.com');" }),
         el('p', { class: 'muted', text: 'To remove someone, delete the user in Supabase → Authentication → Users.' })));
+  }
+
+  // Email notifications for new form submissions (supabase/notifications.sql; admins only)
+  async function emailSettings(s) {
+    const card = el('section', { class: 'card', id: 'notify' }, el('div', { class: 'card-h' }, el('h2', { text: 'Email notifications' })));
+    let st;
+    try { st = (await api('rpc/notification_status', { method: 'POST', body: {} })).data; } catch { st = null; }
+    if (!st) return put(card, el('p', { class: 'muted', text: 'Not set up yet: run supabase/notifications.sql in Supabase → SQL Editor (see supabase/README.md), then reload this page.' }));
+    const EMAIL = /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/;
+    const list = (v) => [...new Set(v.split(/[\s,;]+/).map(x => x.trim().toLowerCase()).filter(Boolean))];
+    const on = el('input', { type: 'checkbox', id: 'n-on', checked: s.notify_enabled !== 'false' });
+    const to = el('textarea', { id: 'n-to', rows: 3, value: list(s.notify_to || '').join('\n'), placeholder: 'reachus@alphapineandaromatics.com' });
+    const from = el('input', { type: 'text', id: 'n-from', value: s.notify_from || '', placeholder: 'Alphapine Website <notifications@alphapineandaromatics.com>' });
+    const key = el('input', { type: 'password', id: 'n-key', autocomplete: 'off', placeholder: st.key_set ? 'Saved — leave blank to keep the current key' : 're_…' });
+    const state = st.key_set ? (s.notify_enabled === 'false' ? 'Off — form submissions are not emailed.' : `On — every new form submission is emailed to ${list(s.notify_to || '').join(', ') || 'nobody yet (add recipients)'}.`) : 'Not active yet — save a Resend API key to start sending.';
+    const recent = el('div');
+    const result = (x) => {
+      if (x.outcome === 'sent') return 'Sent';
+      if (x.outcome === 'queued') return Date.now() - new Date(x.created_at) > 36e5 ? 'Result not recorded' : 'Sending…';
+      if (x.outcome === 'error') { let m = x.detail || ''; try { const j = JSON.parse(m); m = j.message || j.error || m; } catch { /* plain text */ } return `Failed${x.http_status ? ` (${x.http_status})` : ''}: ${m}`; }
+      return x.outcome.replace(/^skipped: /, 'Not sent: ');
+    };
+    const drawRecent = (rows) => put(clear(recent), rows.length
+      ? el('div', { class: 'tbl-wrap' }, el('table', { class: 'tbl' }, el('thead', {}, el('tr', {}, el('th', { text: 'When' }), el('th', { text: 'Response' }), el('th', { text: 'Result' }))),
+          el('tbody', {}, rows.map(x => el('tr', {}, el('td', { class: 'n-when', text: fmtDate(x.created_at) }),
+            el('td', { text: x.is_test ? 'Test email' : `${FORMS[x.form] || 'Response'}${x.name ? ` — ${x.name}` : ' (deleted)'}` }),
+            el('td', { class: x.outcome === 'error' ? 'n-err' : x.outcome === 'sent' ? 'n-ok' : 'muted', text: result(x) }))))))
+      : el('p', { class: 'muted', text: 'No notifications yet.' }));
+    drawRecent(st.recent || []);
+    const refresh = async () => { const d = (await api('rpc/notification_status', { method: 'POST', body: {} })).data; drawRecent(d.recent || []); return d; };
+    const save = async () => {
+      const addrs = list(to.value), badAddr = addrs.filter(a => !EMAIL.test(a));
+      if (badAddr.length) { toast(`Not a valid email address: ${badAddr.join(', ')}`, 'err'); to.focus(); return false; }
+      if (on.checked && !addrs.length) { toast('Add at least one recipient address.', 'err'); to.focus(); return false; }
+      if (addrs.length > 50) { toast('Use at most 50 recipient addresses.', 'err'); return false; }
+      const f = from.value.trim();
+      if (f && !/^[^<>]*<[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+>$/.test(f) && !EMAIL.test(f)) { toast('Sender must look like: Alphapine Website <notifications@yourdomain.com>', 'err'); from.focus(); return false; }
+      const k = key.value.trim();
+      if (k) await api('rpc/set_email_api_key', { method: 'POST', body: { api_key: k } });
+      await setSetting('notify_to', addrs.join('\n'));
+      await setSetting('notify_from', f || null);
+      await setSetting('notify_enabled', on.checked ? 'true' : 'false');
+      await setSetting('site_url', location.origin);
+      return true;
+    };
+    return put(card,
+      el('p', { class: 'muted', text: 'Every new Request a Quote, contact / brochure and TDS / MSDS submission is emailed to the addresses below, as well as appearing in Responses. Replying to the email answers the customer directly. Emails are sent through Resend (resend.com).' }),
+      el('p', { class: 'strong', text: state }),
+      el('label', { class: 'check' }, on, ' Email the team for every new form submission'),
+      el('label', { for: 'n-to', text: 'Send to (one address per line)' }), to,
+      el('label', { for: 'n-from', text: 'Sender' }), from,
+      el('p', { class: 'muted', text: 'Must use a domain verified in Resend → Domains. Leave blank for "Alphapine Website <notifications@alphapineandaromatics.com>".' }),
+      el('label', { for: 'n-key', text: 'Resend API key' }), key,
+      el('p', { class: 'muted', text: 'Stored encrypted in Supabase Vault. It cannot be viewed again, only replaced.' }),
+      el('div', { class: 'row end' },
+        el('button', { class: 'btn', text: 'Send test email', onclick: (e) => busy(e.currentTarget, async () => {
+          if (!(await save())) return;
+          const out = (await api('rpc/send_test_email', { method: 'POST', body: {} })).data;
+          if (out !== 'queued') { toast(String(out).replace(/^skipped: /, 'Not sent: '), 'err'); await refresh(); return; }
+          toast('Test email sent to Resend — checking delivery…');
+          await new Promise(r => setTimeout(r, 4000));
+          const d = await refresh(), t = (d.recent || []).find(x => x.is_test);
+          if (t && t.outcome === 'error') toast(result(t), 'err'); else if (t && t.outcome === 'sent') toast('Test email accepted by Resend. Check the inboxes (and spam folders).');
+        }) }),
+        el('button', { class: 'btn primary', text: 'Save', onclick: (e) => busy(e.currentTarget, async () => {
+          if (!(await save())) return;
+          toast('Email notifications saved.'); route();
+        }) })),
+      el('h3', { class: 'n-h', text: 'Recent notifications' }), recent);
   }
 
   /* ───────────────────────── start ───────────────────────── */
