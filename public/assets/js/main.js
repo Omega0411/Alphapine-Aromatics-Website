@@ -104,11 +104,11 @@
     const f = $('form', modal), done = $('.done', modal);
     f.hidden = false; done.classList.remove('show');
     if (opts.product) f.product.value = opts.product;
-    if (opts.type) f.type.value = opts.type; else f.type.value = 'Product quote';
+    f.type.value = opts.type && [...f.type.options].some(o => o.value === opts.type) ? opts.type : '';
     f.grade.value = opts.grade || '';
     if (opts.msg) f.message.value = opts.msg;
     $('[data-ctx]', modal).textContent = opts.product ? `${opts.type || 'Quote'} · ${opts.product}` : 'Direct procurement';
-    $('#q-title').textContent = opts.type === 'Sample request' ? 'Request a sample' : opts.type === 'Technical datasheet / CoA' ? 'Request the full datasheet' : ($('#q-title').dataset.title || 'Request a quote');
+    $('#q-title').textContent = opts.type === 'Sample request' ? 'Request a sample' : ($('#q-title').dataset.title || 'Request a quote');
     modal.classList.add('open'); document.body.style.overflow = 'hidden';
     setTimeout(() => f.name.focus(), 120);
   };
@@ -124,7 +124,7 @@
   // resource buttons on the landing page → preselect and focus the form
   $$('[data-res]').forEach(b => b.addEventListener('click', () => {
     const f = $('#contact form'); if (!f) return;
-    f.type.value = b.dataset.res === 'catalogue' ? 'Technical datasheet / CoA' : 'General enquiry';
+    f.type.value = 'General enquiry';
     f.message.value = b.dataset.res === 'catalogue' ? 'Please share the Product Catalogue 2025.' : 'Please share the company brochure.';
     f.name.focus({ preventScroll: true }); f.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
   }));

@@ -42,6 +42,10 @@ a{color:inherit}
 .brand{display:flex;align-items:center;gap:10px}.brand b{font:600 17px var(--serif)}
 .top-r{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
 .who{font-size:13px;color:var(--muted)}
+.role-badge{font:600 11px/1 var(--sans);padding:6px 10px;border-radius:99px;background:var(--cream-2);color:var(--ink);white-space:nowrap}
+.role-badge.admin{background:#e3f3f0;color:#0b6b61}.role-badge.employee{background:#eef0f7;color:#38427a}
+.role-note{font-size:13px;color:var(--muted)}
+input:disabled,select:disabled,textarea:disabled,textarea[readonly],input[readonly]{background:#f6f3ec;color:var(--ink);cursor:default}
 .pub-state{font-size:12.5px;color:var(--muted)}
 .pub-state.pending,.pending{color:#94561d;background:#f7e0bf;padding:4px 10px;border-radius:99px;font-size:12.5px;font-weight:600}
 .tabs{display:flex;gap:4px;padding:0 clamp(16px,3vw,32px);background:#fff;border-bottom:1px solid var(--line);overflow-x:auto}

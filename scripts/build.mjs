@@ -9,6 +9,7 @@ import { site } from '../src/data/site.mjs';
 import { renderIndex, renderPDP, renderIndustries, setAssetVersions } from '../src/templates.mjs';
 import { renderAdmin } from '../src/admin-page.mjs';
 import { chatData } from '../src/chat-data.mjs';
+import { datasheetCsv, datasheetFile } from '../src/datasheet-csv.mjs';
 import { loadCms } from './cms.mjs';
 import { sceneForest, scenePlant, sceneColumns, sceneReactor, sceneThermic, sceneLab } from '../src/lib/art.mjs';
 
@@ -67,6 +68,9 @@ setAssetVersions({
 
 writeFileSync(join(out, 'index.html'), renderIndex(products, ordered));
 writeFileSync(join(out, 'industries.html'), renderIndustries(products));
+// downloadable data sheet (CSV) per product, linked from its page
+mkdirSync(join(out, 'assets/data/datasheets'), { recursive: true });
+for (const p of products) writeFileSync(join(out, 'assets/data/datasheets', datasheetFile(p)), datasheetCsv(p));
 for (const p of products) {
   try { writeFileSync(join(out, 'products', `${p.slug}.html`), renderPDP(p, products)); }
   catch (e) { throw new Error(`Product page "${p.slug}" failed to render — check this product in the CMS (${e.message})`); }
