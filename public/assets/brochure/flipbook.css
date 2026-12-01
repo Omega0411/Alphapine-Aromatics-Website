@@ -167,3 +167,9 @@ a.tb{text-decoration:none}
  .tb.primary{width:auto;padding:0 12px}.tb.primary span.l{display:inline}.tb.primary small{display:none}
 }
 @media (max-width:430px){.tools{gap:4px}.tb{min-width:34px;width:34px;height:34px}.tb.primary{width:auto}.back{width:34px;height:34px}}
+/* header: the brand never runs under the tools (the back button takes room the original layout didn't need) */
+.top{gap:12px}
+.top>.brand{flex:1 1 auto;overflow:hidden}
+.top>.tools{flex:none}
+.brand .n,.brand .e{overflow:hidden;text-overflow:ellipsis}
+@media (max-width:560px){.brand .t{display:none}}
