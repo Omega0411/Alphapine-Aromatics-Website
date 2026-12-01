@@ -32,10 +32,12 @@ function buildPages(){
   var book=$('book');
   for(var i=0;i<N;i++){
     var d=document.createElement('div');d.className='page';
-    if(i===0||i===N-1)d.setAttribute('data-density','hard');
-    d.innerHTML='<div class="ph"><i></i></div>';
+    if(i===0||i===N-1){d.setAttribute('data-density','hard');d.classList.add('cover')}
+    d.innerHTML='<div class="ph"><i></i></div><span class="sheen"></span>';
     book.appendChild(d);
   }
+  // depth: page-block edges either side and a contact shadow, positioned by decorate()
+  var sh=$('bookShift');['stack l','stack r','floor'].forEach(function(c){var e=document.createElement('div');e.className=c;e.setAttribute('aria-hidden','true');sh.insertBefore(e,sh.firstChild)});
   var ticks=$('ticks');for(var j=0;j<N;j++){ticks.appendChild(document.createElement('span'))}
   var g=$('grid');
   for(var k=0;k<N;k++){
@@ -68,15 +70,15 @@ function initFlip(){
     width:PW,height:PH,size:'stretch',
     minWidth:260,maxWidth:2000,minHeight:368,maxHeight:2830,
     showCover:true,usePortrait:true,autoSize:true,
-    drawShadow:true,maxShadowOpacity:.42,flippingTime:850,
+    drawShadow:true,maxShadowOpacity:.26,flippingTime:900,
     mobileScrollSupport:false,swipeDistance:24,showPageCorners:true,startZIndex:0,
     disableFlipByClick:false,clickEventForward:true,useMouseEvents:true
   });
   pageFlip.loadFromHTML($('book').querySelectorAll('.page'));
   pageFlip.on('flip',update);
   pageFlip.on('changeOrientation',function(){update()});
-  pageFlip.on('changeState',function(e){if(e.data==='read')shiftFor(pageFlip.getCurrentPageIndex())});
-  pageFlip.on('changeState',function(e){if(e.data==='user_fold'||e.data==='flipping')hideHint();if(e.data==='user_fold'){var i=pageFlip.getCurrentPageIndex();if(i===0)shiftFor(1);else if(i>=N-1)shiftFor(N-2)}});
+  pageFlip.on('changeState',function(e){if(e.data==='read'){shiftFor(pageFlip.getCurrentPageIndex());decorate()}});
+  pageFlip.on('changeState',function(e){if((e.data==='user_fold'||e.data==='flipping')&&!peeking)hideHint();if(e.data==='user_fold'){var i=pageFlip.getCurrentPageIndex();if(i===0)shiftFor(1);else if(i>=N-1)shiftFor(N-2)}});
   update();
 }
 
@@ -102,6 +104,51 @@ function update(){
   var th=$('grid').children;for(var j=0;j<th.length;j++)th[j].classList.toggle('cur',v.indexOf(j)>-1);
   if($('ovRead').classList.contains('open'))fillRead();
   shiftFor(pageFlip?pageFlip.getCurrentPageIndex():0);
+  decorate();
+}
+
+// page-block edges: turned leaves stack on the left, remaining ones on the right; the desk shadow sits under the visible pages
+function decorate(){
+  if(!pageFlip)return;
+  var blk=$('book').querySelector('.stf__block');if(!blk)return;
+  var R=pageFlip.getBoundsRect(), pw=R.pageWidth, land=pageFlip.getOrientation()!=='portrait';
+  var ox=blk.getBoundingClientRect().left-$('bookShift').getBoundingClientRect().left, oy=blk.getBoundingClientRect().top-$('bookShift').getBoundingClientRect().top;
+  var v=visiblePages(), first=v[0], last=v[v.length-1], x0, x1;
+  if(!land){x0=R.left;x1=R.left+pw}
+  else if(v.length===1&&first===0){x0=R.left+pw;x1=R.left+2*pw}
+  else if(v.length===1){x0=R.left;x1=R.left+pw}
+  else{x0=R.left;x1=R.left+2*pw}
+  x0+=ox;x1+=ox;
+  var T=Math.max(4,Math.min(12,Math.round(pw*.021))), span=Math.max(1,N-1);
+  var rightLeft=(N-1-last)/span, leftTurned=land&&!(v.length===1&&first===0)?first/span:0;
+  var wr=rightLeft>0?Math.max(2,Math.round(T*rightLeft)):0, wl=leftTurned>0?Math.max(2,Math.round(T*leftTurned)):0;
+  var top=R.top+oy, h=R.height, sr=$('bookShift').querySelector('.stack.r'), sl=$('bookShift').querySelector('.stack.l'), fl=$('bookShift').querySelector('.floor');
+  sr.style.cssText='left:'+x1+'px;top:'+(top+1)+'px;height:'+(h-2)+'px;width:'+wr+'px';sr.classList.toggle('on',wr>0);
+  sl.style.cssText='left:'+(x0-wl)+'px;top:'+(top+1)+'px;height:'+(h-2)+'px;width:'+wl+'px';sl.classList.toggle('on',wl>0);
+  fl.style.cssText='left:'+(x0+(x1-x0)*.04)+'px;width:'+((x1-x0)*.92)+'px;top:'+(top+h-22)+'px';fl.classList.add('on');
+}
+
+// once, on devices with a mouse: lift the cover a little and let it settle, so it's clear the book opens
+// (a short press-drag-release on the cover's corner, played through the page-turn engine's own mouse handling)
+var peeked=false, touched=false, peeking=false, release=null;
+// the reader's own input always wins: end the peek (cover back at rest) before their event is handled
+['pointerdown','mousedown','keydown','wheel','touchstart'].forEach(function(t){window.addEventListener(t,function(e){if(!e.isTrusted)return;touched=true;if(release)release()},{capture:true,passive:true})});
+function peek(){
+  if(peeked||touched||!pageFlip)return;peeked=true;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches||!matchMedia('(hover: hover) and (pointer: fine)').matches)return;
+  if(pageFlip.getCurrentPageIndex()!==0||pageFlip.getOrientation()==='portrait')return;
+  var blk=$('book').querySelector('.stf__block');if(!blk)return;
+  var b=blk.getBoundingClientRect(), cx=b.right-4, cy=b.bottom-4, tgt=document.elementFromPoint(cx,cy);
+  if(!tgt||!blk.contains(tgt))return;
+  var D=Math.min(46,b.width*.045), path=[.1,.25,.42,.58,.72,.84,.93,1,1,1,.96,.88,.76,.6,.42,.26,.12,.04,0], k=0;
+  var ev=function(type,x,y,el){(el||window).dispatchEvent(new MouseEvent(type,{clientX:x,clientY:y,bubbles:true,cancelable:true,button:0}))};
+  peeking=true;ev('mousedown',cx,cy,tgt);
+  release=function(){release=null;ev('mousemove',cx,cy);ev('mouseup',cx,cy);setTimeout(function(){peeking=false},900)};
+  (function step(){
+    if(!release)return;
+    if(touched||k>=path.length){release();return}
+    var f=path[k++];ev('mousemove',cx-D*f,cy-D*.55*f);setTimeout(step,30);
+  })();
 }
 
 // keep a lone cover / back cover centred on screen; spreads sit centred as a pair
@@ -164,6 +211,8 @@ function wire(){
     else if(e.key==='Home'){goTo(0)}else if(e.key==='End'){goTo(N-1)}
   });
   var rt;window.addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(function(){fitBook();if(pageFlip){pageFlip.update();update()}},120)});
+  // keep the page-block edges glued to the book while the cover slides to centre
+  $('bookShift').addEventListener('transitionend',function(e){if(e.target===this)decorate()});
 }
 
 function start(){
@@ -180,7 +229,8 @@ function start(){
       if(!shown&&done>=FIRST){
         if(!ok){fail('The brochure pages could not be loaded. Check your connection and reload, or <a href="'+B.pdf+'" download>download the PDF</a>.');shown=true;return}
         shown=true;initFlip();
-        requestAnimationFrame(function(){$('bookWrap').classList.remove('hidden');$('loader').classList.add('done')});
+        requestAnimationFrame(function(){$('bookWrap').classList.remove('hidden');$('loader').classList.add('done');decorate()});
+        setTimeout(peek,1300);
         if(matchMedia('(pointer:coarse)').matches)$('hint').textContent='Swipe or tap a page edge to turn';hintT=setTimeout(hideHint,6000);
       }
     });
