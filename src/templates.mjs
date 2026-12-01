@@ -101,7 +101,7 @@ function formFields(products, { modal = false } = {}) {
 }
 
 function doneBlock() {
-  return `<div class="done" aria-live="polite"><div class="tick">${icon('check')}</div><h4>Your enquiry is ready to send.</h4><p data-done-text>Choose how you'd like to send it — our team will reply with a quote, datasheet or CoA.</p><div class="row"><a class="btn btn-wa" data-done-wa href="#" target="_blank" rel="noopener">${icon('wa')} Send via WhatsApp</a><a class="btn btn-out" data-done-mail href="#">${icon('mail')} Send via Email</a><a class="btn btn-out" data-done-dl href="#" target="_blank" rel="noopener" hidden>${icon('download')} Download catalogue</a></div><p class="note">Online submission connects once the CMS endpoint is configured (assets/js/config.js).</p></div>`;
+  return `<div class="done" aria-live="polite"><div class="tick">${icon('check')}</div><h4>Your enquiry is ready to send.</h4><p data-done-text>Choose how you'd like to send it — our team will reply with a quote, datasheet or CoA.</p><div class="row"><a class="btn btn-wa" data-done-wa href="#" target="_blank" rel="noopener">${icon('wa')} Send via WhatsApp</a><a class="btn btn-out" data-done-mail href="#">${icon('mail')} Send via Email</a><a class="btn btn-out" data-done-dl href="#" target="_blank" rel="noopener" hidden>${icon('file')} View brochure</a></div><p class="note">Online submission connects once the CMS endpoint is configured (assets/js/config.js).</p></div>`;
 }
 
 function modal(products, { side = false } = {}) {
@@ -157,7 +157,7 @@ export function renderIndex(products, ordered) {
     <p class="hero-tag fade-in" style="animation-delay:.6s">${esc(hero.tagline)}</p>
     <p class="fade-in">${esc(hero.body)}</p>
     <div class="hero-ctrl" hidden><button class="hs-pause" type="button" aria-pressed="false" aria-label="Pause background slideshow"><span class="i-pause" aria-hidden="true"></span></button><div class="hs-segs">${hero.slides.map((s, i) => `<button class="hs-seg${i ? '' : ' on'}" type="button" aria-label="Show ${esc(s.label)} (photo ${i + 1} of ${hero.slides.length})"${i ? '' : ' aria-current="true"'}><i></i></button>`).join('')}</div><p class="hs-cap"><b>01</b><span>/ ${String(hero.slides.length).padStart(2, '0')}</span><em>${esc(hero.slides[0].label)}</em></p></div>
-    <div class="hero-ctas fade-in" style="animation-delay:.9s"><a class="btn btn-teal lg" href="#catalogue">Explore Products ${icon('arrow')}</a><button class="btn btn-ghost lg" data-quote>Request a Quote</button><a class="btn btn-ghost lg" href="${hero.brochure.file}" download="${hero.brochure.name}" type="application/pdf">Download Brochure ${icon('download')}</a></div>
+    <div class="hero-ctas fade-in" style="animation-delay:.9s"><a class="btn btn-teal lg" href="#catalogue">Explore Products ${icon('arrow')}</a><button class="btn btn-ghost lg" data-quote>Request a Quote</button><a class="btn btn-ghost lg" href="${hero.brochure.file}">Download Brochure ${icon('download')}</a></div>
   </div>
 </section>
 <div class="ticker" aria-label="Product lines"><div class="ticker-track"><ul>${tItems}</ul><ul aria-hidden="true">${tItems}</ul></div></div>
@@ -224,7 +224,7 @@ export function renderIndex(products, ordered) {
 <section class="sec contact" id="contact">
   <div class="wrap c-grid">
     <div data-reveal><p class="eyebrow nodash">Resources &amp; downloads</p><h2 class="h2">Download Our<br><em>Brochure</em> &amp; <em>Technical Resources</em></h2><p class="lede">${esc(resources.intro)}</p>
-      ${resources.items.map(r => `<a class="res" href="${r.file}" download="${hero.brochure.name}" type="application/pdf"><span class="ib">${icon(r.icon)}</span><span><b>${r.title}</b><small>${r.text}</small><em>${r.meta}</em></span><span class="dl">${icon('download')}</span></a>`).join('')}
+      ${resources.items.map(r => `<a class="res" href="${r.file}"><span class="ib">${icon(r.icon)}</span><span><b>${r.title}</b><small>${r.text}</small><em>${r.meta}</em></span><span class="dl">${icon('download')}</span></a>`).join('')}
     </div>
     <div class="form-card" data-reveal style="--i:1">
       <h3>${esc(content.contact_form.title)}</h3><p class="sub">${esc(content.contact_form.sub)}</p>
