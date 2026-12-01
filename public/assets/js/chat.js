@@ -283,8 +283,8 @@
         break;
       }
       case 'brochure':
-        say({ text: 'Our brochure covers all product lines — grades, CAS numbers, characteristics, applications and safety notes (PDF).',
-          links: [{ label: 'Download brochure (PDF)', href: D.brochure.file, dl: D.brochure.name }], opts: helped([{ label: 'Something else on the site', go: 'general' }]) });
+        say({ text: 'Our brochure covers the plant, safety, products and specifications, sourcing, packaging and a photo gallery. Flip through it online, or download the PDF.',
+          links: [{ label: 'Open the brochure', href: D.brochure.file }, { label: 'Download PDF', href: D.brochure.pdf, dl: D.brochure.name }], opts: helped([{ label: 'Something else on the site', go: 'general' }]) });
         break;
       case 'search':
         S.ctx.awaiting = 'search';
@@ -398,7 +398,7 @@
     let found = false;
     if (r.products.length > 1) { found = true; say({ text: 'I found these products — which one?', opts: r.products.map(p => ({ label: p.name, go: 'product', arg: p.slug })) }); }
     if (intents.includes('certs')) { found = true; go('q-certs'); }
-    if (intents.includes('brochure')) { found = true; say({ text: 'Here is our brochure (PDF):', links: [{ label: 'Download brochure (PDF)', href: D.brochure.file, dl: D.brochure.name }] }); }
+    if (intents.includes('brochure')) { found = true; say({ text: 'Here is our brochure:', links: [{ label: 'Open the brochure', href: D.brochure.file }, { label: 'Download PDF', href: D.brochure.pdf, dl: D.brochure.name }] }); }
     if (!r.products.length && (intents.includes('quote') || intents.includes('sample'))) { found = true; say({ text: 'Share your product, grade and quantity and we respond with pricing, availability and a batch CoA.', links: [{ label: intents.includes('sample') ? 'Request a sample' : 'Request a quote', quote: true, type: intents.includes('sample') ? 'Sample request' : null }] }); }
     if (!r.products.length && intents.includes('docs')) { found = true; say({ text: 'TDS and MSDS are requested on each product page. Which product do you need them for?', opts: [...D.categories.map(c => ({ label: c.label, go: 'cat', arg: c.id }))] }); }
     if (r.faq) { found = true; say({ text: `${r.faq.q}\n${r.faq.a}` }); }

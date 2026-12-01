@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { site } from '../src/data/site.mjs';
 import { renderIndex, renderPDP, renderIndustries, setAssetVersions } from '../src/templates.mjs';
 import { renderAdmin } from '../src/admin-page.mjs';
+import { renderBrochure, brochure } from '../src/brochure-page.mjs';
 import { chatData } from '../src/chat-data.mjs';
 import { datasheetCsv, datasheetFile } from '../src/datasheet-csv.mjs';
 import { loadCms } from './cms.mjs';
@@ -41,7 +42,7 @@ window.SITE = ${JSON.stringify({
   whatsapp: site.whatsapp, email: site.email,
   // Set to your Supabase Edge Function / API route to store leads, e.g. https://<project>.supabase.co/functions/v1/lead
   leadEndpoint: process.env.LEAD_ENDPOINT || '',
-  catalogueUrl: 'assets/docs/alphapine-product-catalogue-2025.pdf',
+  catalogueUrl: 'brochure.html', // brochure flipbook, linked after the contact form is sent
   chatData: `assets/data/chat.json?v=${hash(chatJson)}`,
   // Supabase project URL + anon (public) key: forms save submissions to the leads table, and /admin signs in.
   // The anon key is designed to be public; access is enforced by the RLS policies in supabase/schema.sql.
@@ -64,6 +65,9 @@ setAssetVersions({
   adminCss: hash(readFileSync(join(out, 'assets/admin/admin.css'))),
   chatJs: hash(readFileSync(join(out, 'assets/js/chat.js'))),
   chatCss: hash(readFileSync(join(out, 'assets/css/chat.css'))),
+  flipCss: hash(readFileSync(join(out, 'assets/brochure/flipbook.css'))),
+  flipJs: hash(readFileSync(join(out, 'assets/brochure/flipbook.js'))),
+  flipLib: hash(readFileSync(join(out, 'assets/brochure/vendor/page-flip.min.js'))),
 });
 
 writeFileSync(join(out, 'index.html'), renderIndex(products, ordered));
@@ -75,12 +79,21 @@ for (const p of products) {
   try { writeFileSync(join(out, 'products', `${p.slug}.html`), renderPDP(p, products)); }
   catch (e) { throw new Error(`Product page "${p.slug}" failed to render — check this product in the CMS (${e.message})`); }
 }
+// brochure flipbook (/brochure): page images made by scripts/brochure-pages.mjs from the PDF
+{
+  const pdf = readFileSync(join(out, brochure.pdf));
+  const { pages: n } = JSON.parse(readFileSync(join(out, 'assets/brochure/pages/pages.json'), 'utf8'));
+  if (n !== brochure.sections.length) throw new Error(`Brochure has ${n} pages but ${brochure.sections.length} section labels (src/brochure-page.mjs)`);
+  const page = (i, kind) => { const f = `assets/brochure/pages/p${String(i + 1).padStart(2, '0')}-${kind}.webp`; return `${f}?v=${hash(readFileSync(join(out, f)))}`; };
+  const pages = Array.from({ length: n }, (_, i) => ({ book: page(i, 'book'), zoom: page(i, 'zoom'), thumb: page(i, 'thumb') }));
+  writeFileSync(join(out, 'brochure.html'), renderBrochure({ pages, pdfVer: hash(pdf), pdfBytes: pdf.length }));
+}
 // CMS admin (not linked from the site, not indexed)
 mkdirSync(join(out, 'admin'), { recursive: true });
 writeFileSync(join(out, 'admin', 'index.html'), renderAdmin());
 
 // sitemap + robots
-const urls = ['/', '/industries', ...products.map(p => `/products/${p.slug}`)];
+const urls = ['/', '/industries', '/brochure', ...products.map(p => `/products/${p.slug}`)];
 writeFileSync(join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map(u => `<url><loc>${site.url}${u}</loc></url>`).join('')}</urlset>\n`);
 writeFileSync(join(out, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /admin\nSitemap: ${site.url}/sitemap.xml\n`);
 

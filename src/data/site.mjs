@@ -43,7 +43,8 @@ export const hero = {
     { photo: 'hero-pipe-rack', pos: '50% 42%', posM: '50% 50%', label: 'Process pipe rack' },
     { photo: 'facility-plant-exterior', pos: '50% 22%', posM: '66% 50%', label: 'Distillation tower & plant' },
   ],
-  brochure: { file: 'assets/docs/alphapine-product-catalogue-2025.pdf', name: 'Alphapine-Aromatics-Product-Catalogue.pdf' },
+  // "Download Brochure" opens the flipbook (/brochure), which also offers the PDF download
+  brochure: { file: 'brochure.html', pdf: 'assets/docs/Alphapine-Aromatics-Brochure.pdf', name: 'Alphapine-Aromatics-Brochure.pdf' },
 };
 
 // [label, product slug | null] — null links to the catalogue section
@@ -155,8 +156,8 @@ export const quality = {
 export const resources = {
   intro: 'Access comprehensive documentation including our product catalogue, Certificates of Analysis and company information — everything you need to make informed procurement decisions.',
   items: [
-    // same PDF as the hero "Download Brochure" button (hero.brochure)
-    { icon: 'file', title: 'Download Brochure', text: 'All 16 product lines — grades, CAS numbers, characteristics, applications and safety notes.', meta: 'PDF · 59 KB', file: 'assets/docs/alphapine-product-catalogue-2025.pdf' },
+    // opens the brochure flipbook, like the hero "Download Brochure" button (hero.brochure)
+    { icon: 'file', title: 'Download Brochure', text: 'Our plant, safety planning, products & specifications, sourcing, packaging and gallery — flip through it online or download the PDF.', meta: 'Flipbook · PDF 6.8 MB', file: 'brochure.html' },
   ],
 };
 
