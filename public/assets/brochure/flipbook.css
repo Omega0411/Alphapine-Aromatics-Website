@@ -178,7 +178,11 @@ a.tb{text-decoration:none}
 :root{--paper-ink:58,44,24}
 /* one soft, layered shadow for the whole book (pages + edges) instead of a hard drop shadow on the sheet */
 #book{filter:none;position:relative;z-index:1}
-#bookShift{position:relative;filter:drop-shadow(0 1px 1px rgba(46,38,24,.12)) drop-shadow(0 8px 12px rgba(46,38,24,.10)) drop-shadow(0 26px 36px rgba(46,38,24,.10))}
+#bookShift{position:relative}
+/* soft layered shadow on a plain layer behind the visible pages (box-shadow: cheap to repaint, unlike a filter over the whole book) */
+.shade{position:absolute;z-index:0;pointer-events:none;opacity:0;transition:left .6s var(--ease),width .6s var(--ease),opacity .4s;
+ box-shadow:0 1px 1px rgba(46,38,24,.12),0 8px 12px rgba(46,38,24,.10),0 26px 36px rgba(46,38,24,.10)}
+.shade.on{opacity:1}
 #book .page{outline:0}
 /* paper: fine grain + a faint sheen across the sheet */
 #book .page::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;opacity:.55;mix-blend-mode:multiply;
@@ -214,4 +218,4 @@ a.tb{text-decoration:none}
 .floor{position:absolute;z-index:0;pointer-events:none;height:34px;border-radius:50%;opacity:0;transition:left .6s var(--ease),width .6s var(--ease),opacity .4s;
  background:radial-gradient(closest-side,rgba(52,40,22,.30),rgba(52,40,22,0));filter:blur(7px)}
 .floor.on{opacity:1}
-@media (prefers-reduced-motion:reduce){.stack,.floor{transition:none}}
+@media (prefers-reduced-motion:reduce){.stack,.floor,.shade{transition:none}}

@@ -37,7 +37,7 @@ function buildPages(){
     book.appendChild(d);
   }
   // depth: page-block edges either side and a contact shadow, positioned by decorate()
-  var sh=$('bookShift');['stack l','stack r','floor'].forEach(function(c){var e=document.createElement('div');e.className=c;e.setAttribute('aria-hidden','true');sh.insertBefore(e,sh.firstChild)});
+  var sh=$('bookShift');['stack l','stack r','floor','shade'].forEach(function(c){var e=document.createElement('div');e.className=c;e.setAttribute('aria-hidden','true');sh.insertBefore(e,sh.firstChild)});
   var ticks=$('ticks');for(var j=0;j<N;j++){ticks.appendChild(document.createElement('span'))}
   var g=$('grid');
   for(var k=0;k<N;k++){
@@ -126,6 +126,7 @@ function decorate(){
   sr.style.cssText='left:'+x1+'px;top:'+(top+1)+'px;height:'+(h-2)+'px;width:'+wr+'px';sr.classList.toggle('on',wr>0);
   sl.style.cssText='left:'+(x0-wl)+'px;top:'+(top+1)+'px;height:'+(h-2)+'px;width:'+wl+'px';sl.classList.toggle('on',wl>0);
   fl.style.cssText='left:'+(x0+(x1-x0)*.04)+'px;width:'+((x1-x0)*.92)+'px;top:'+(top+h-22)+'px';fl.classList.add('on');
+  var sd=$('bookShift').querySelector('.shade');sd.style.cssText='left:'+(x0-wl)+'px;width:'+(x1-x0+wl+wr)+'px;top:'+top+'px;height:'+h+'px';sd.classList.add('on');
 }
 
 // once, on devices with a mouse: lift the cover a little and let it settle, so it's clear the book opens
