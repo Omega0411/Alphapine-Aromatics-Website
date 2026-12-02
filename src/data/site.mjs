@@ -157,7 +157,7 @@ export const resources = {
   intro: 'Access comprehensive documentation including our product catalogue, Certificates of Analysis and company information — everything you need to make informed procurement decisions.',
   items: [
     // opens the brochure flipbook, like the hero "Download Brochure" button (hero.brochure)
-    { icon: 'file', title: 'Download Brochure', text: 'Our plant, safety planning, products & specifications, sourcing, packaging and gallery — flip through it online or download the PDF.', meta: 'Flipbook · PDF 6.8 MB', file: 'brochure.html' },
+    { icon: 'file', title: 'Download Brochure', text: 'Our plant, safety planning, products & specifications, sourcing, packaging and gallery — flip through it online or download the PDF.', meta: 'Flipbook · PDF 6.9 MB', file: 'brochure.html' },
   ],
 };
 
